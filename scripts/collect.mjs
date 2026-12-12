@@ -289,10 +289,17 @@ async function main() {
   const notes = [];
   const note = (asset, status) => notes.push({ asset, status });
 
+  // Top-level graphs only: their objectPath has no subobject path after the
+  // Blueprint's own ':'. Nested graphs (state machines, states, transitions,
+  // collapsed graphs) travel inside their parent's T3D, and exporting a state
+  // machine on its own renames its transition graphs in the loaded asset, which
+  // changes the parent's T3D on the next export.
+  const topLevel = (g) => !g.objectPath || !g.objectPath.slice(g.objectPath.lastIndexOf(":") + 1).includes(".");
+
   async function headGraphs(asset) {
     const r = await call("list_graphs", { assetPath: asset });
     if (!r.success) return null;
-    return (r.graphs ?? []).filter((g) => g.nodeCount > 0).map((g) => g.name);
+    return (r.graphs ?? []).filter((g) => g.nodeCount > 0 && topLevel(g)).map((g) => g.name);
   }
 
   async function postHeadOnly(asset, graphs, kind) {
