@@ -1,0 +1,4 @@
+interface:
+  display_name: "Share Blueprint Graphs"
+  short_description: "Post Blueprint graph diffs to blueprintUE"
+  default_prompt: "Use $share-blueprint-graphs to post the changed Blueprint graphs to blueprintUE and link the diffs."

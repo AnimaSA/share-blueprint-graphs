@@ -1,0 +1,8 @@
+{
+  "server": "https://blueprintue.com",
+  "username": "your-blueprintue-username",
+  "password": "your-blueprintue-password",
+  "exposure": "unlisted",
+  "expiration": "never",
+  "ueVersion": "5.8"
+}
