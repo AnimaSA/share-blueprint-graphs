@@ -15,13 +15,7 @@ The skill follows the `SKILL.md` format that Claude Code, Codex and other agent 
 
 ## Install
 
-Add it as a submodule where your harness loads skills from, for example:
-
-```sh
-git submodule add https://github.com/AnimaSA/share-blueprint-graphs.git skills/share-blueprint-graphs
-```
-
-`.claude/skills/share-blueprint-graphs` also works. The scripts take the repository root to be three levels above `scripts/`, so keep the skill two folders deep.
+Ask your agent to install the skill from `https://github.com/AnimaSA/share-blueprint-graphs`, or clone it into a folder your harness loads skills from, such as `~/.claude/skills/` or a project's `.claude/skills/`. The skill can live anywhere: the scripts work on the git repository that holds the working directory.
 
 Copy `.blueprintue.example.json` to `.blueprintue.json` at the repository root and fill it in. Then add `/.blueprintue.json` to `.gitignore`: the file holds your password.
 
@@ -32,16 +26,17 @@ Copy `.blueprintue.example.json` to `.blueprintue.json` at the repository root a
 | `exposure` | `unlisted` (default), `private` or `public` |
 | `expiration` | `never` (default), `1h`, `1d` or `1w` |
 | `ueVersion` | UE version label for new pastes (default `5.8`) |
+| `project` | Optional path to the `.uproject`, relative to the repository root. By default the scripts use the only `.uproject` at the root or one folder below. |
 | `ueMcpRoot` | Optional path to UE-MCP, relative to the repository root |
 
 ## Use
 
-From the repository root, with the editor running and the Blueprints saved:
+From inside the project's repository, with the editor running and the Blueprints saved, where `<skill>` is the skill's folder:
 
 ```sh
-python -I skills/share-blueprint-graphs/scripts/post.py check
-node skills/share-blueprint-graphs/scripts/collect.mjs --base origin/main
-python -I skills/share-blueprint-graphs/scripts/post.py publish <manifest printed by collect>
+python -I <skill>/scripts/post.py check
+node <skill>/scripts/collect.mjs --base origin/main
+python -I <skill>/scripts/post.py publish <manifest printed by collect>
 ```
 
 `collect.mjs` takes one of these:

@@ -26,22 +26,23 @@ The user provides `.blueprintue.json` at the repository root and keeps it out of
 | `exposure` | `unlisted` (default; reviewers open links without an account), `private` or `public` |
 | `expiration` | `never` (default), `1h`, `1d`, `1w` |
 | `ueVersion` | UE version label for new pastes (default `5.8`; the server's default when it lacks it) |
+| `project` | Optional, repository-relative path to the `.uproject`; default the only one at the root or one folder below |
 | `ueMcpRoot` | Optional, repository-relative; default `<project>/ThirdParty/ue-mcp` |
 
 If the file is missing or incomplete, `post.py` exits 2. Stop and ask the user to create it. Never write credentials into it yourself, print them, or put them in a delegate task.
 
 ## Procedure
 
-Preconditions: the editor is running with the UE-MCP bridge connected (`project(get_status)` reports `editorConnected: true`); every Blueprint being shared is saved, because the head side is the asset as the editor has it loaded; and for a PR, its head is checked out. ue-mcp `dist/` must be built, version 1.4.16 or later (`export_nodes_t3d` takes `against`). Paths below are relative to the repository root, with the skill at `skills/share-blueprint-graphs`; adjust them if it lives elsewhere.
+Preconditions: the editor is running with the UE-MCP bridge connected (`project(get_status)` reports `editorConnected: true`); every Blueprint being shared is saved, because the head side is the asset as the editor has it loaded; and for a PR, its head is checked out. ue-mcp `dist/` must be built, version 1.4.16 or later (`export_nodes_t3d` takes `against`). Run every command from inside the Unreal project's git repository. The scripts take the repository from the working directory, not from where the skill is installed. `<skill>` below stands for this skill's folder.
 
-1. `python -I skills/share-blueprint-graphs/scripts/post.py check` signs in and validates the config before any export.
-2. Export, from the repository root:
-   - PR or summary of uncommitted work: `node skills/share-blueprint-graphs/scripts/collect.mjs --base <ref>`. For a PR, `<ref>` is its target branch; for uncommitted work, `HEAD`. Changes are measured from `git merge-base <ref> HEAD` to the working tree, untracked Blueprints included.
+1. `python -I <skill>/scripts/post.py check` signs in and validates the config before any export.
+2. Export:
+   - PR or summary of uncommitted work: `node <skill>/scripts/collect.mjs --base <ref>`. For a PR, `<ref>` is its target branch; for uncommitted work, `HEAD`. Changes are measured from `git merge-base <ref> HEAD` to the working tree, untracked Blueprints included.
    - One Blueprint diff: `--asset /Game/Path/BP_Name --from <git rev>`.
    - One Blueprint's current graphs: `--asset /Game/Path/BP_Name`.
 
    It prints the manifest path, the entry count and notes. T3D files and `manifest.json` land in `<project>/Saved/BlueprintUE/<timestamp>/`. Never read the `.t3d` files into context: a large AnimGraph is about 1 MB.
-3. `python -I skills/share-blueprint-graphs/scripts/post.py publish <manifest>` posts each entry and prints a Markdown table (Blueprint, graph, change, link). Paste the table as is. A rerun with unchanged T3D reuses the earlier links from `Saved/BlueprintUE/posted.json` instead of posting duplicates.
+3. `python -I <skill>/scripts/post.py publish <manifest>` posts each entry and prints a Markdown table (Blueprint, graph, change, link). Paste the table as is. A rerun with unchanged T3D reuses the earlier links from `Saved/BlueprintUE/posted.json` instead of posting duplicates.
 
 ## What gets compared
 
@@ -57,6 +58,7 @@ Titles are `<AssetName> - <GraphName>`, and the version reason is fixed text. Ne
 
 ## Pitfalls
 
+- Git Bash on Windows rewrites `/Game/...` arguments into Windows paths, and `collect.mjs` then reports the asset as unreadable. Set `MSYS_NO_PATHCONV=1` for the call, or run it from PowerShell.
 - A modal editor dialog blocks every UE-MCP call. `against` runs a source control history update, and a failing git command shows "Git command failed". `collect.mjs` then exits naming the dialog, or after a 240 s call timeout. Dismiss the dialog in the editor and rerun. Never use `source_control(history)` to list revisions; use `git log`.
 - blueprintue.com caps anonymous pastes at 250 KB. Signed-in pastes have no app-level cap, but a self-hosted server's PHP `post_max_size` can still refuse a large AnimGraph; `post.py` then reports the server's message.
 - blueprintUE allows 3 sign-ins per IP per minute (self-hosted default; blueprintue.com behaves the same). `check` and `publish` each sign in once, and `publish` skips sign-in when every entry is already in the ledger. On "rate limit specific to your IP address", wait a minute.

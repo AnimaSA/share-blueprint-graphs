@@ -4,8 +4,9 @@
     python -I post.py check                  sign in with .blueprintue.json and report
     python -I post.py publish <manifest>     post every manifest entry; print a Markdown table
 
-Config: .blueprintue.json at the repository root (keep it out of git); the
-skill's .blueprintue.example.json shows the fields. Standard library only. The password is never printed.
+Config: .blueprintue.json at the root of the git repository that holds the
+working directory (keep it out of git); the skill's .blueprintue.example.json
+shows the fields. Standard library only. The password is never printed.
 """
 
 import hashlib
@@ -13,13 +14,14 @@ import html
 import http.cookiejar
 import json
 import re
+import subprocess
 import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-CONFIG_PATH = REPO_ROOT / ".blueprintue.json"
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+CONFIG_NAME = ".blueprintue.json"
 DEFAULTS = {"exposure": "unlisted", "expiration": "never", "ueVersion": "5.8"}
 VERSION_REASON = "Head of the change."
 
@@ -29,15 +31,29 @@ def fail(message, code=1):
     sys.exit(code)
 
 
+def repo_root():
+    """The working directory's git repository, wherever the skill is installed."""
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        fail(f"{Path.cwd()} is not inside a git repository. Run from the Unreal project's repository.", 2)
+    root = Path(top).resolve()
+    if root == SKILL_ROOT:
+        fail("the working directory is the skill's own repository. Run from the Unreal project's repository.", 2)
+    return root
+
+
 def load_config():
-    if not CONFIG_PATH.exists():
-        example = Path(__file__).resolve().parents[1] / ".blueprintue.example.json"
-        fail(f"{CONFIG_PATH.name} is missing at the repository root ({REPO_ROOT}). Copy {example} there as "
-             f"{CONFIG_PATH.name}, fill in the server URL, username and password, and keep it out of git.", 2)
-    config = {**DEFAULTS, **json.loads(CONFIG_PATH.read_text(encoding="utf-8"))}
+    root = repo_root()
+    config_path = root / CONFIG_NAME
+    if not config_path.exists():
+        example = SKILL_ROOT / ".blueprintue.example.json"
+        fail(f"{CONFIG_NAME} is missing at the repository root ({root}). Copy {example} there as "
+             f"{CONFIG_NAME}, fill in the server URL, username and password, and keep it out of git.", 2)
+    config = {**DEFAULTS, **json.loads(config_path.read_text(encoding="utf-8"))}
     missing = [k for k in ("server", "username", "password") if not str(config.get(k, "")).strip()]
     if missing:
-        fail(f"{CONFIG_PATH.name} lacks {', '.join(missing)}.", 2)
+        fail(f"{CONFIG_NAME} lacks {', '.join(missing)}.", 2)
     if config["exposure"] not in ("public", "unlisted", "private"):
         fail(f"exposure must be public, unlisted or private, not {config['exposure']!r}.", 2)
     config["server"] = config["server"].rstrip("/")

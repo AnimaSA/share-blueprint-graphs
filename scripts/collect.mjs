@@ -8,6 +8,9 @@
 //                                                  one Blueprint: diff from <rev>, or all graphs (visualize)
 //   [--out <dir>]                                  default <project>/Saved/BlueprintUE/<timestamp>
 //
+// Run it from inside the Unreal project's git repository: the repository is the
+// working directory's git top level, wherever the skill itself is installed.
+//
 // The head side is always the asset as the running editor has it loaded, so the
 // PR head must be checked out and every shared Blueprint saved. The base side is
 // loaded with `against: revision:<sha>` from the provider's history.
@@ -19,12 +22,28 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const CALL_TIMEOUT_MS = 240_000;
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 function fail(message) {
   console.error(`collect: ${message}`);
   process.exit(1);
 }
+
+// The repository is the working directory's, not the skill's: the skill may be a
+// submodule, a user-level install or a plain copy, at any depth.
+function findRepoRoot() {
+  let top;
+  try {
+    top = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    fail(`${process.cwd()} is not inside a git repository. Run from the Unreal project's repository.`);
+  }
+  if (resolve(top) === resolve(dirname(fileURLToPath(import.meta.url)), "..")) {
+    fail("the working directory is the skill's own repository. Run from the Unreal project's repository.");
+  }
+  return resolve(top);
+}
+
+const repoRoot = findRepoRoot();
 
 function parseArgs(argv) {
   const args = {};
@@ -47,12 +66,21 @@ function loadConfig() {
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
 }
 
-function findProject() {
-  for (const dir of [repoRoot, ...readdirSync(repoRoot, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(repoRoot, d.name))]) {
-    const uproject = readdirSync(dir).find((f) => f.endsWith(".uproject"));
-    if (uproject) return join(dir, uproject);
+// config.project names the .uproject; otherwise the one .uproject at the
+// repository root, or else the one in a folder directly below it.
+function findProject(config) {
+  if (config.project) {
+    const path = resolve(repoRoot, config.project);
+    if (!path.endsWith(".uproject") || !existsSync(path)) fail(`project ${config.project} in .blueprintue.json is not a .uproject file`);
+    return path;
   }
-  fail("no .uproject at the repository root or one level below");
+  const uprojects = (dir) => readdirSync(dir).filter((f) => f.endsWith(".uproject")).map((f) => join(dir, f));
+  const subdirs = readdirSync(repoRoot, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith(".")).map((d) => join(repoRoot, d.name));
+  for (const found of [uprojects(repoRoot), subdirs.flatMap(uprojects)]) {
+    if (found.length === 1) return found[0];
+    if (found.length > 1) fail(`several .uproject files (${found.map((f) => f.slice(repoRoot.length + 1)).join(", ")}); set "project" in .blueprintue.json`);
+  }
+  fail(`no .uproject at the repository root or one folder below; set "project" in .blueprintue.json`);
 }
 
 function findUeMcp(projectDir, config) {
@@ -113,7 +141,7 @@ const safeName = (s) => s.replace(/[^A-Za-z0-9_.-]+/g, "_");
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const config = loadConfig();
-  const uproject = findProject();
+  const uproject = findProject(config);
   const projectDir = dirname(uproject);
   const ueMcp = findUeMcp(projectDir, config);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
