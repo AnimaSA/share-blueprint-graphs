@@ -27,13 +27,13 @@ The user provides `.blueprintue.json` at the repository root and keeps it out of
 | `expiration` | `never` (default), `1h`, `1d`, `1w` |
 | `ueVersion` | UE version label for new pastes (default `5.8`; the server's default when it lacks it) |
 | `project` | Optional, repository-relative path to the `.uproject`; default the only one at the root or one folder below |
-| `ueMcpRoot` | Optional, repository-relative; default `<project>/ThirdParty/ue-mcp` |
+| `ueMcpRoot` | Optional, repository-relative path to a UE-MCP checkout with `dist/` built; default `npx -y ue-mcp@^1.4.16` |
 
 If the file is missing or incomplete, `post.py` exits 2. Stop and ask the user to create it. Never write credentials into it yourself, print them, or put them in a delegate task.
 
 ## Procedure
 
-Preconditions: the editor is running with the UE-MCP bridge connected (`project(get_status)` reports `editorConnected: true`); every Blueprint being shared is saved, because the head side is the asset as the editor has it loaded; and for a PR, its head is checked out. ue-mcp `dist/` must be built, version 1.4.16 or later (`export_nodes_t3d` takes `against`). Run every command from inside the Unreal project's git repository. The scripts take the repository from the working directory, not from where the skill is installed. `<skill>` below stands for this skill's folder.
+Preconditions: the editor is running with the UE-MCP bridge connected (`project(get_status)` reports `editorConnected: true`); every Blueprint being shared is saved, because the head side is the asset as the editor has it loaded; and for a PR, its head is checked out. `collect.mjs` starts its own UE-MCP server, version 1.4.16 or later (`export_nodes_t3d` takes `against`): the published package through npx, or the checkout `ueMcpRoot` names. It works with every UE-MCP context strategy (micro, lean or full). Run every command from inside the Unreal project's git repository. The scripts take the repository from the working directory, not from where the skill is installed. `<skill>` below stands for this skill's folder.
 
 1. `python -I <skill>/scripts/post.py check` signs in and validates the config before any export.
 2. Export:

@@ -9,8 +9,8 @@ The skill follows the `SKILL.md` format that Claude Code, Codex and other agent 
 ## Requirements
 
 - An Unreal project in a git repository. The editor's source control provider must be Git (the Git LFS 2 plugin), because the base side resolves git revisions.
-- [UE-MCP](https://github.com/db-lyon/ue-mcp) 1.4.16 or later, with its bridge in the running editor and its server `dist/` built. The skill finds it at `<project>/ThirdParty/ue-mcp` unless `ueMcpRoot` says otherwise.
-- Node.js 20 or later, and Python 3.10 or later (standard library only).
+- [UE-MCP](https://github.com/db-lyon/ue-mcp) 1.4.16 or later, with its bridge plugin in the running editor. The skill starts its own UE-MCP server with `npx -y ue-mcp@^1.4.16`, as `npx ue-mcp init` sets up MCP clients to, or from a local checkout that `ueMcpRoot` names.
+- Node.js 20 or later with npx, and Python 3.10 or later (standard library only).
 - A blueprintUE account. Only a signed-in owner can add versions, and diffs need two versions.
 
 ## Install
@@ -27,7 +27,7 @@ Copy `.blueprintue.example.json` to `.blueprintue.json` at the repository root a
 | `expiration` | `never` (default), `1h`, `1d` or `1w` |
 | `ueVersion` | UE version label for new pastes (default `5.8`) |
 | `project` | Optional path to the `.uproject`, relative to the repository root. By default the scripts use the only `.uproject` at the root or one folder below. |
-| `ueMcpRoot` | Optional path to UE-MCP, relative to the repository root |
+| `ueMcpRoot` | Optional path to a UE-MCP checkout with `dist/` built, relative to the repository root. Without it, the skill runs the published package through npx. |
 
 ## Use
 
