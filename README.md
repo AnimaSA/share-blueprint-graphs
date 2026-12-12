@@ -58,3 +58,7 @@ The head side is the asset as the editor has it loaded, so check out the pull re
 - Level Blueprints (`.umap`) are not covered: UE-MCP cannot load an earlier map revision for them.
 - blueprintUE allows 3 sign-ins per IP address per minute.
 - Titles are `<AssetName> - <GraphName>`. The T3D carries the asset's package paths, so pick `exposure` with that in mind.
+
+## License
+
+[MIT](LICENSE)
